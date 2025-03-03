@@ -12,7 +12,7 @@ target/rootfs/live-bootstrap.qcow2: target/init.img target/rootfs
 	qemu-system-x86_64 $(QEMU_OPTS) -drive file=target/init.img,format=raw -drive file=target/rootfs/.live-bootstrap.qcow2,format=qcow2
 	mv target/rootfs/.live-bootstrap.qcow2 target/rootfs/live-bootstrap.qcow2
 
-target/init.img:
+target/init.img: distfiles
 	./rootfs.py --bare-metal --target target -m http://$(HOST_IP):8000
 
 distfiles:
