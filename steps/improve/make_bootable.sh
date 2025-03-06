@@ -28,7 +28,6 @@ set timeout=5
 set default=0
 menuentry 'Linux live-bootstrap' {
     insmod part_msdos
-    set gfxpayload=auto
     search --set root --fs-uuid ${UUID} --hint-bios $(grub-probe -d /dev/${DISK} -t bios_hints | sed -e 's/ //g')
     regexp --set 1:disk --set 2:part 'hd([0-9])*,msdos([0-9])*' \$root
     # TODO: Translate disk to letter
