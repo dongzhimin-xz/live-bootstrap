@@ -21,14 +21,27 @@ fi
 
 grub-install "/dev/${PHYSICAL}"
 
+UUID=$(blkid /dev/${DISK} | sed -E 's/.*UUID="([^"]*)".*/\1/')
+
 cat > /boot/grub/grub.cfg <<- EOF
 set timeout=5
 set default=0
 menuentry 'Linux live-bootstrap' {
     insmod part_msdos
-    set root='$(grub-probe -d /dev/${DISK} -t bios_hints | sed -e 's/ //g')'
     set gfxpayload=auto
-    linux /boot/vmlinuz root=/dev/${DISK} rootwait rw $(cat /proc/cmdline)
+    search --set root --fs-uuid ${UUID} --hint-bios $(grub-probe -d /dev/${DISK} -t bios_hints | sed -e 's/ //g')
+    regexp --set 1:disk --set 2:part 'hd([0-9])*,msdos([0-9])*' \$root
+    # TODO: Translate disk to letter
+    if [ "\${disk}" = "0" ]; then
+        set letter="a"
+    elif [ "\${disk}" = "1" ]; then
+        set letter="b"
+    elif [ "\${disk}" = "2" ]; then
+        set letter="c"
+    elif [ "\${disk}" = "3" ]; then
+        Set letter="d"
+    fi
+    linux /boot/vmlinuz root=/dev/sd\${letter}\${part} rootwait rw $(cat /proc/cmdline)
 }
 EOF
 
