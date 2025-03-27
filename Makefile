@@ -1,60 +1,82 @@
-HOST_IP ?= $(shell ip -o -4 addr show | awk '$$2 != "lo" {print $$4; exit}' | cut -d/ -f1)
-
-# ROOTFS_SIZE ?= 32G
-
-MIRROR_PORT ?= 8000
+export PATH := $(PATH):/usr/sbin
+comma = ,
 
 QEMU ?= qemu-system-x86_64
+QEMU_IMG ?= qemu-img
+MKE2FS ?= mke2fs
+DD ?= dd
+
 QEMU_CPU ?= host
 QEMU_RAM ?= 16384M
 QEMU_CORES ?= 12
-QEMU_DISPLAY ?= -display curses -spice addr=127.0.0.1,port=5999,disable-ticketing=on
+QEMU_PORT_SPICE ?= 5999
+QEMU_PORT_SSH ?= 5922
+QEMU_SERIAL ?= -serial vc
+QEMU_DISPLAY ?= -display curses -spice addr=127.0.0.1,port=$(QEMU_PORT_SPICE),disable-ticketing=on
 QEMU_OPTS_EXTRA ?=
-QEMU_OPTS ?= -enable-kvm -M kernel-irqchip=split -m $(QEMU_RAM) -smp $(QEMU_CORES) -cpu $(QEMU_CPU) -nic user,ipv6=off,model=e1000 -serial vc $(QEMU_OPTS_EXTRA)
+QEMU_OPTS ?= -enable-kvm -m $(QEMU_RAM) -smp $(QEMU_CORES) -cpu $(QEMU_CPU) -nic user,ipv6=off,model=e1000,hostfwd=tcp::$(QEMU_PORT_SSH)-:22 $(QEMU_SERIAL) $(QEMU_DISPLAY) $(QEMU_OPTS_EXTRA)
 
-boot-dev: target/rootfs/dev.qcow2
-	$(QEMU) $(QEMU_OPTS) -drive file=target/rootfs/dev.qcow2,format=qcow2 $(QEMU_DISPLAY)
+BOOTSTRAP_IMAGE ?= live-bootstrap.qcow2
+BOOTSTRAP_IMAGE_FILE = target/rootfs/$(BOOTSTRAP_IMAGE)
+BOOTSTRAP_ARGS ?=
 
-target/rootfs/dev.qcow2: target/rootfs/live-bootstrap.qcow2
+DEV_SUFFIX ?=
+DEV_BASE ?= $(BOOTSTRAP_IMAGE)
+DEV_IMAGE_FILE = target/rootfs/dev$(if $(DEV_SUFFIX),-$(DEV_SUFFIX),).qcow2
+EXT ?=
+
+
+boot-dev: $(DEV_IMAGE_FILE) $(if $(EXT),target/ext/$(EXT).img,)
+	$(QEMU) $(QEMU_OPTS) \
+		-drive file=$(DEV_IMAGE_FILE),format=qcow2 \
+		$(if $(EXT),-drive file=target/ext/$(EXT).img$(comma)format=raw,) \
+
+target/ext/%.img: $(shell find extensions/common extensions/$* -type f)
+	mkdir -p "target/ext/$*"
+	cp -r extensions/$*/. "target/ext/$*"
+	cp -r extensions/common/. "target/ext/$*"
+	$(DD) if=/dev/zero of=$@ bs=1M count=$$(( ( $$(du -sb "target/ext/$*" | awk '{print $$1}') + 2048 ) / 1024 ))
+	$(MKE2FS) -t ext4 -d "target/ext/$*" $@
+	rm -rf "target/ext/$*"
+
+$(DEV_IMAGE_FILE): target/rootfs/$(DEV_BASE)
+	@if [ -f $(DEV_IMAGE_FILE) ]; then echo "$(DEV_IMAGE_FILE) already exists! Refusing to overwrite"; exit 1; fi
 	rm -f target/rootfs/.dev.qcow2
-	qemu-img create -f qcow2 -b live-bootstrap.qcow2 -F qcow2 target/rootfs/.dev.qcow2
-	mv target/rootfs/.dev.qcow2 target/rootfs/dev.qcow2
+	$(QEMU_IMG) create -f qcow2 -b $(DEV_BASE) -F qcow2 target/rootfs/.dev.qcow2
+	mv target/rootfs/.dev.qcow2 $(DEV_IMAGE_FILE)
 
-target/rootfs/live-bootstrap.qcow2: target/init.img
-	if [ -f target/rootfs/live-bootstrap.qcow2 ]; then echo "live-bootstrap.qcow2 already exists"; exit 1; fi
-	$(MAKE) start-mirror
-	rm -f target/rootfs/.live-bootstrap.qcow2
-	qemu-img convert -O qcow2 target/init.img target/rootfs/.live-bootstrap.qcow2
-	$(QEMU) $(QEMU_OPTS) -drive file=target/rootfs/.live-bootstrap.qcow2,format=qcow2 $(QEMU_DISPLAY)
-	mv target/rootfs/.live-bootstrap.qcow2 target/rootfs/live-bootstrap.qcow2
+.PHONY: bootstrap
+bootstrap: $(BOOTSTRAP_IMAGE_FILE)
+$(BOOTSTRAP_IMAGE_FILE): target/seed
+	@if [ -f $(BOOTSTRAP_IMAGE_FILE) ]; then echo "$(BOOTSTRAP_IMAGE) already exists! Refusing to overwrite"; exit 1; fi
+	rm -f target/.bootstrap-init.qcow2 target/.bootstrap-external.qcow2
+	$(QEMU_IMG) convert -O qcow2 target/seed/init.img target/.bootstrap-init.qcow2
+	$(QEMU_IMG) convert -O qcow2 target/seed/external.img target/.bootstrap-external.qcow2
+	$(QEMU) $(QEMU_OPTS) -M kernel-irqchip=split -no-reboot -drive file=target/.bootstrap-init.qcow2,format=qcow2 -drive file=target/.bootstrap-external.qcow2,format=qcow2
+	rm target/.bootstrap-init.qcow2
+	mkdir -p target/rootfs
+	mv target/.bootstrap-external.qcow2 $(BOOTSTRAP_IMAGE_FILE)
 
-target/init.img: distfiles
-	rm -rf target/init.img target/init
-	./rootfs.py --bare-metal --target target -m http://$(HOST_IP):$(MIRROR_PORT)
+ifdef BOOTSTRAP_ARGS
+.PHONY: target/seed
+endif
+target/seed: distfiles
+	mkdir -p target
+	rm -rf target/seed
+	./rootfs.py --bare-metal --target target/seed --external-sources $(BOOTSTRAP_ARGS)
+	rm -rf target/seed/init target/seed/external
 
 distfiles:
 	mkdir -p distfiles
 	bash mirror.sh distfiles
 	bash download-distfiles.sh
 
-# Local mirror
-
-.PHONY: start-mirror
-start-mirror: stop-mirror distfiles
-	python3 -m http.server $(MIRROR_PORT) --directory distfiles & echo $$! > mirrorstate/.mirror.pid
-	sleep .5
-	curl -s http://$(HOST_IP):$(MIRROR_PORT)/ >/dev/null
-
-.PHONY: stop-mirror
-stop-mirror:
-	if [ -f mirrorstate/.mirror.pid ]; then kill `cat mirrorstate/.mirror.pid` || true; rm mirrorstate/.mirror.pid; fi
-
 # Cleanup
 
 .PHONY: clean
-clean: stop-mirror
-	rm -rf target
+clean:
+	rm -rf target/rootfs/.dev
 
 .PHONY: full-clean
-full-clean: clean
-	rm -rf distfiles mirrorstate
+full-clean:
+	rm -rf distfiles mirrorstate target

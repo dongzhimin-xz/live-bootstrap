@@ -1,0 +1,14 @@
+# code: language=yaml # close enough
+
+build: bash-present
+
+build: busybox-1.36.1
+improve: install-busybox-applets
+jump: busybox-init
+
+improve: create-buildext
+improve: configure-shell
+improve: set-root-password
+
+build: dropbear-2025.87
+improve: start-dropbear
