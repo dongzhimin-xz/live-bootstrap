@@ -6,7 +6,7 @@ build: busybox-1.36.1
 improve: install-busybox-applets
 jump: busybox-init
 
-improve: create-buildext
+improve: create-scripts
 improve: configure-shell
 improve: set-root-password
 
