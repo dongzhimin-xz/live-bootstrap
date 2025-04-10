@@ -8,6 +8,5 @@ src_install() {
     mkdir -p ${SITE_PACKAGES}
     cd ${SITE_PACKAGES}
     unzip ${BUILDDIR}/dist/pyproject_hooks-1.2.0-py3-none-any.whl
-    rm -rf pyproject_hooks-1.2.0.dist-info
     cd ${BUILDDIR}
 }

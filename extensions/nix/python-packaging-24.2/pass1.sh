@@ -8,6 +8,5 @@ src_install() {
     mkdir -p ${SITE_PACKAGES}
     cd ${SITE_PACKAGES}
     unzip ${BUILDDIR}/dist/packaging-24.2-py3-none-any.whl
-    rm -rf packaging-24.2.dist-info
     cd ${BUILDDIR}
 }

@@ -10,3 +10,9 @@ build: python-pyproject-hooks-1.2.0
 build: python-build-1.2.2
 build: python-packaging-24.2
 build: python-installer-0.7.0
+# Re-build the build system packages properly
+build: python-flit-3.11.0
+build: python-pyproject-hooks-1.2.0
+build: python-build-1.2.2
+build: python-packaging-24.2
+build: python-installer-0.7.0

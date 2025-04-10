@@ -8,6 +8,5 @@ src_install() {
     mkdir -p ${SITE_PACKAGES}
     cd ${SITE_PACKAGES}
     unzip ${BUILDDIR}/dist/build-1.2.2-py3-none-any.whl
-    rm -rf build-1.2.2.dist-info
     cd ${BUILDDIR}
 }
