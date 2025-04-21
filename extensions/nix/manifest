@@ -2,6 +2,7 @@
 
 build: bash-present
 
+# Needed to unpack python wheels
 build: unzip-6.0
 
 # Bootstrap the Python build system
@@ -20,3 +21,15 @@ build: python-installer-0.7.0
 build: python-wheel-0.45.1
 
 build: meson-1.7.1
+
+build: re2c-4.1
+build: ninja-1.12.1
+
+build: rhash-1.4.5
+build: libexpat-2.7.1
+build: libuv-1.50.0
+build: cmake-4.0.0
+build: jsoncpp-1.9.6
+build: nlohmann-json-3.12.0
+build: cppdap-1.58.0-a
+build: cmake-4.0.0
