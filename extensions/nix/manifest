@@ -2,6 +2,8 @@
 
 build: bash-present
 
+build: boost-1.87.0
+
 # Needed to unpack python wheels
 build: unzip-6.0
 
