@@ -21,7 +21,6 @@ build: python-packaging-24.2
 build: python-installer-0.7.0
 
 build: python-wheel-0.45.1
-
 build: meson-1.7.1
 
 build: re2c-4.1
@@ -37,3 +36,5 @@ build: cppdap-1.58.0-a
 build: cmake-4.0.0
 
 build: bdw-gc-8.2.8
+
+build: rapidcheck
