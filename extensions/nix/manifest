@@ -2,8 +2,6 @@
 
 build: bash-present
 
-build: boost-1.87.0
-
 # Needed to unpack python wheels
 build: unzip-6.0
 
@@ -35,6 +33,6 @@ build: nlohmann-json-3.12.0
 build: cppdap-1.58.0-a
 build: cmake-4.0.0
 
+build: boost-1.87.0
 build: bdw-gc-8.2.8
-
 build: rapidcheck
