@@ -35,5 +35,5 @@ build: cmake-4.0.0
 
 build: boost-1.87.0
 build: bdw-gc-8.2.8
-build: rapidcheck
+# build: rapidcheck
 build: capnproto-1.1.0 # provides kj-async
