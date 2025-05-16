@@ -1,5 +1,5 @@
 src_unpack () {
-    unzip "${DISTFILES}/sqlite-src-3490200.zip"
+    unzip "${DISTFILES}/sqlite-3.49.2.zip"
     mv sqlite-src-* "${dirname}"
 }
 
