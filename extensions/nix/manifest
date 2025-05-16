@@ -43,4 +43,5 @@ build: libarchive-3.7.9
 build: brotli-1.1.0
 build: ncurses-6.5
 build: sqlite-3.49.2
+build: libsodium-1.0.20
 
