@@ -41,3 +41,4 @@ build: libcpuid-0.8.0
 build: libseccomp-2.6.0
 build: libarchive-3.7.9
 build: brotli-1.1.0
+build: ncurses-6.5
