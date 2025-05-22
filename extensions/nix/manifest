@@ -44,4 +44,7 @@ build: brotli-1.1.0
 build: ncurses-6.5
 build: sqlite-3.49.2
 build: libsodium-1.0.20
+build: openssl-lib-3.0.13
+build: libcurl-8.12.1
 
+# TODO: libeditline, lowdown, toml11, pegtl
