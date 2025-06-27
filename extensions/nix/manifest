@@ -33,6 +33,8 @@ build: nlohmann-json-3.12.0
 build: cppdap-1.58.0-a
 build: cmake-4.0.0
 
+build: bmake-20250618
+
 build: boost-1.87.0
 build: bdw-gc-8.2.8
 # build: rapidcheck
