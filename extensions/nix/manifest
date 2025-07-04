@@ -52,3 +52,5 @@ build: editline-1.17.1
 # build: libcurl-8.12.1
 build: toml11-4.4.0
 build: pegtl-3.2.8
+
+build: libblake3-1.8.2
