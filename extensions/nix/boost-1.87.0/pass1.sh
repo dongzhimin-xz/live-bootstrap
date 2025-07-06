@@ -1,8 +1,8 @@
 b2_opts="
         variant=release \
         threading=multi \
-        runtime-link=shared \
-        link=shared \
+        runtime-link=static \
+        link=static \
         toolset=gcc \
         cxxstd=23 \
         python=3.11 \
@@ -18,7 +18,6 @@ src_compile () {
     ./b2 \
         $b2_opts \
         --prefix=/usr
-
 }
 
 src_install () {
