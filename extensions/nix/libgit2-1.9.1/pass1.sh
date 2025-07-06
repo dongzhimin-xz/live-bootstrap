@@ -12,5 +12,5 @@ src_compile() {
 }
 
 src_install() {
-    cmake --install build
+    DESTDIR="${DESTDIR}" cmake --install build
 }
