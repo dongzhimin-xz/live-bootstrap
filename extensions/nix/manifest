@@ -55,3 +55,4 @@ build: pegtl-3.2.8
 
 build: libblake3-1.8.2
 build: libgit2-1.9.1
+build: queue.h
