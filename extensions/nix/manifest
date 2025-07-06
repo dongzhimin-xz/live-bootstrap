@@ -1,6 +1,10 @@
 # code: language=yaml # close enough
 
+# Build something called "bash" so that the build system knows that bash is available.
 build: bash-present
+
+# Enable swap if needed
+improve: swap
 
 # Needed to unpack python wheels
 build: unzip-6.0
