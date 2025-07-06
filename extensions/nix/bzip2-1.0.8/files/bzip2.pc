@@ -1,0 +1,14 @@
+# Taken from bzip2.pc in the Arch Linux build script for bzip2
+# https://gitlab.archlinux.org/archlinux/packaging/packages/bzip2/-/blob/3e791af78794561cd41302d4a05033cd3be03c63/bzip2.pc
+
+prefix=/usr
+exec_prefix=/usr
+bindir=${exec_prefix}/bin
+libdir=${exec_prefix}/lib
+includedir=${prefix}/include
+
+Name: bzip2
+Description: A file compression library
+Version: 1.0.8
+Libs: -L${libdir} -lbz2
+Cflags: -I${includedir}
