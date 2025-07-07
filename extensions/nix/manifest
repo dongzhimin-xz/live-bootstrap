@@ -37,26 +37,33 @@ build: nlohmann-json-3.12.0
 build: cppdap-1.58.0-a
 build: cmake-4.0.0
 
-build: bmake-20250618
-build: lowdown-2.0.2
+# build: bmake-20250618
+# build: lowdown-2.0.2
 
 build: boost-1.87.0
 build: bdw-gc-8.2.8
 # build: rapidcheck
-build: capnproto-1.1.0 # provides kj-async
-build: libcpuid-0.8.0
+# build: capnproto-1.1.0 # provides kj-async
+# build: libcpuid-0.8.0
 build: libseccomp-2.6.0
 # build: libarchive-3.7.9
 build: brotli-1.1.0
-build: ncurses-6.5
+# build: ncurses-6.5
 build: sqlite-3.49.2
 build: libsodium-1.0.20
 build: editline-1.17.1
 # build: openssl-lib-3.0.13
 # build: libcurl-8.12.1
 build: toml11-4.4.0
-build: pegtl-3.2.8
+# build: pegtl-3.2.8
 
 build: libblake3-1.8.2
+# build: bzip2-1.0.8 # Not needed if we don't need nix-perl
 build: libgit2-1.9.1
 build: queue.h
+
+build: bzip2-1.0.8
+build: libarchive-3.7.9
+
+build: nix-2.29.1
+improve: setup-nix
