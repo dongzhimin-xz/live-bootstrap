@@ -16,6 +16,8 @@ QEMU_DISPLAY ?= -display curses -spice addr=127.0.0.1,port=$(QEMU_PORT_SPICE),di
 QEMU_OPTS_EXTRA ?=
 QEMU_OPTS ?= -enable-kvm -m $(QEMU_RAM) -smp $(QEMU_CORES) -cpu $(QEMU_CPU) -nic user,ipv6=off,model=e1000,hostfwd=tcp::$(QEMU_PORT_SSH)-:22 $(QEMU_SERIAL) $(QEMU_DISPLAY) $(QEMU_OPTS_EXTRA)
 
+IMAGE_SIZE ?= 256G
+
 BOOTSTRAP_IMAGE ?= live-bootstrap.qcow2
 BOOTSTRAP_IMAGE_FILE = target/rootfs/$(BOOTSTRAP_IMAGE)
 BOOTSTRAP_ARGS ?=
@@ -63,7 +65,7 @@ endif
 target/seed: distfiles
 	mkdir -p target
 	rm -rf target/seed
-	./rootfs.py --bare-metal --target target/seed --external-sources $(BOOTSTRAP_ARGS)
+	./rootfs.py --bare-metal --target target/seed --external-sources --target-size $(IMAGE_SIZE) $(BOOTSTRAP_ARGS)
 	rm -rf target/seed/init target/seed/external
 
 distfiles:
