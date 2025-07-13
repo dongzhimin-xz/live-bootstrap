@@ -9,6 +9,10 @@ tmpfs /run tmpfs defaults 0 0
 tmpfs /tmp tmpfs defaults 0 0
 EOF
 
+if [ -f /swapfile ]; then
+    echo "/swapfile none swap defaults 0 0" >>/etc/fstab
+fi
+
 cat <<EOF >/etc/inittab
 ::sysinit:/etc/init.d/rcS
 ::shutdown:/etc/init.d/rcK
@@ -23,7 +27,6 @@ tty3::askfirst:-/bin/bash
 tty4::askfirst:-/bin/bash
 ttyS0::askfirst:-/bin/bash
 EOF
-
 
 mkdir -p /etc/init.d
 
@@ -88,6 +91,7 @@ case "\$1" in
         mkdir -p /dev/pts
 
         mount -a
+        swapon -a
         ;;
     stop)
         echo u > /proc/sysrq-trigger
@@ -161,6 +165,6 @@ chmod +x /etc/init.d/resume-bootstrap
 
 sed -i 's@ init=/init@@' /boot/grub/grub.cfg
 
-echo u > /proc/sysrq-trigger
+echo u >/proc/sysrq-trigger
 sync
-echo b > /proc/sysrq-trigger
+echo b >/proc/sysrq-trigger
