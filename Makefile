@@ -1,3 +1,4 @@
+SHELL := $(shell which bash)
 export PATH := $(PATH):/usr/sbin
 comma = ,
 
@@ -7,20 +8,28 @@ MKE2FS ?= mke2fs
 DD ?= dd
 
 QEMU_CPU ?= host
-QEMU_RAM ?= 4096M
+QEMU_RAM ?= 4096
 QEMU_CORES ?= 12
 QEMU_PORT_SPICE ?= 5999
 QEMU_PORT_SSH ?= 5922
 QEMU_SERIAL ?= -serial vc
 QEMU_DISPLAY ?= -display curses -spice addr=127.0.0.1,port=$(QEMU_PORT_SPICE),disable-ticketing=on
 QEMU_OPTS_EXTRA ?=
-QEMU_OPTS ?= -enable-kvm -m $(QEMU_RAM) -smp $(QEMU_CORES) -cpu $(QEMU_CPU) -nic user,ipv6=off,model=e1000,hostfwd=tcp::$(QEMU_PORT_SSH)-:22 $(QEMU_SERIAL) $(QEMU_DISPLAY) $(QEMU_OPTS_EXTRA)
+QEMU_OPTS ?= -enable-kvm -m $(QEMU_RAM)M -smp $(QEMU_CORES) -cpu $(QEMU_CPU) -nic user,ipv6=off,model=e1000,hostfwd=tcp::$(QEMU_PORT_SSH)-:22 $(QEMU_SERIAL) $(QEMU_DISPLAY) $(QEMU_OPTS_EXTRA)
 
 IMAGE_SIZE ?= 256G
 
+# Calculate swap size based on available RAM and cores
+# Being on 32 bit allows the system to use 4GiB of RAM at most.
+RAM_AVAILABLE := $(shell if (( $(QEMU_RAM) > 4096 )); then echo 4096; else echo $(QEMU_RAM); fi)
+# Calculate the SWAP_SIZE so that there are at least 512MiB of memory available per core
+RAM_WANTED := $(shell echo $$(($(QEMU_CORES) * 512)))
+SWAP_SIZE := $(shell echo $$(($(RAM_WANTED) - $(RAM_AVAILABLE))))
+BOOTSTRAP_SWAP_ARG := $(shell if (( $(SWAP_SIZE) > 0 )); then echo "--swap $(SWAP_SIZE)"; else echo ""; fi)
+
 BOOTSTRAP_IMAGE ?= live-bootstrap.qcow2
 BOOTSTRAP_IMAGE_FILE = target/rootfs/$(BOOTSTRAP_IMAGE)
-BOOTSTRAP_ARGS ?=
+EXTRA_BOOTSTRAP_ARGS ?=
 
 DEV_SUFFIX ?=
 DEV_BASE ?= $(BOOTSTRAP_IMAGE)
@@ -59,13 +68,13 @@ $(BOOTSTRAP_IMAGE_FILE): target/seed
 	mkdir -p target/rootfs
 	mv target/.bootstrap-external.qcow2 $(BOOTSTRAP_IMAGE_FILE)
 
-ifdef BOOTSTRAP_ARGS
+ifdef EXTRA_BOOTSTRAP_ARGS
 .PHONY: target/seed
 endif
 target/seed: distfiles
 	mkdir -p target
 	rm -rf target/seed
-	./rootfs.py --bare-metal --target target/seed --external-sources --target-size $(IMAGE_SIZE) $(BOOTSTRAP_ARGS)
+	./rootfs.py --bare-metal --target target/seed --external-sources --target-size $(IMAGE_SIZE) $(BOOTSTRAP_SWAP_ARG) $(EXTRA_BOOTSTRAP_ARGS)
 	rm -rf target/seed/init target/seed/external
 
 distfiles:

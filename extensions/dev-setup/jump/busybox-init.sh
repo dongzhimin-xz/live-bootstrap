@@ -7,11 +7,8 @@ devpts /dev/pts devpts defaults 0 0
 sysfs /sys sysfs defaults 0 0
 tmpfs /run tmpfs defaults 0 0
 tmpfs /tmp tmpfs defaults 0 0
+/swapfile none swap defaults,nobootwait,nofail 0 0
 EOF
-
-if [ -f /swapfile ]; then
-    echo "/swapfile none swap defaults 0 0" >>/etc/fstab
-fi
 
 cat <<EOF >/etc/inittab
 ::sysinit:/etc/init.d/rcS
