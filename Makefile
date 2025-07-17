@@ -63,6 +63,7 @@ $(BOOTSTRAP_IMAGE_FILE): target/seed
 	rm -f target/.bootstrap-init.qcow2 target/.bootstrap-external.qcow2
 	$(QEMU_IMG) convert -O qcow2 target/seed/init.img target/.bootstrap-init.qcow2
 	$(QEMU_IMG) convert -O qcow2 target/seed/external.img target/.bootstrap-external.qcow2
+	$(QEMU_IMG) resize target/.bootstrap-external.qcow2 $(IMAGE_SIZE)
 	$(QEMU) $(QEMU_OPTS) -M kernel-irqchip=split -no-reboot -drive file=target/.bootstrap-init.qcow2,format=qcow2 -drive file=target/.bootstrap-external.qcow2,format=qcow2
 	rm target/.bootstrap-init.qcow2
 	mkdir -p target/rootfs
