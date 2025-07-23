@@ -36,7 +36,8 @@ export SOURCE_DATE_EPOCH=0
 export KBUILD_BUILD_TIMESTAMP='@0'
 export SHELL=/usr/bin/bash
 DESTDIR=/tmp/destdir
-LIBDIR=/usr/lib/i386-unknown-linux-musl
+TARGET=i386-unknown-linux-musl
+LIBDIR=\${PREFIX}/lib/\${TARGET}
 
 mkdir -p "\${DISTFILES}"
 
