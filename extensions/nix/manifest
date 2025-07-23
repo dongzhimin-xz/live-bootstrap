@@ -2,6 +2,13 @@
 
 # Build something called "bash" so that the build system knows that bash is available.
 build: bash-present
+improve: ensure-init
+
+# Grow the root partition to fill the
+jump: find-disk
+improve: grow-partition ( CHROOT == False )
+jump: reboot ( CHROOT == False )
+improve: grow-filesystem ( CHROOT == False )
 
 # Needed to unpack python wheels
 build: unzip-6.0
