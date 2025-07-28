@@ -23,7 +23,7 @@ else
     # kexec time
     if [ "${BARE_METAL}" = True ]; then
         kexec -l "/boot/vmlinuz" \
-            --append="root=/dev/sda1 rootfstype=ext3 init=/init rw rootwait fbcon=map:1"
+            --append="root=/dev/sda1 rootfstype=ext3 init=/init rw rootwait fbcon=map:1 nomodeset"
     else
         kexec -l "/boot/vmlinuz" --console-serial \
             --append="console=ttyS0 root=/dev/sda1 rootfstype=ext3 init=/init rw rootwait"
