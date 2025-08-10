@@ -1,0 +1,10 @@
+# code: language=yaml # close enough
+
+# Build something called "bash" so that the build system knows that bash is available.
+build: bash-present
+improve: ensure-init
+
+improve: setup-nixpkgs-channel
+
+build: linux-6.12.39
+jump: x86_64
