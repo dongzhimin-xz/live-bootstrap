@@ -28,12 +28,12 @@ SWAP_SIZE := $(shell echo $$(($(RAM_WANTED) - $(RAM_AVAILABLE))))
 BOOTSTRAP_SWAP_ARG := $(shell if (( $(SWAP_SIZE) > 0 )); then echo "--swap $(SWAP_SIZE)"; else echo ""; fi)
 
 BOOTSTRAP_IMAGE ?= live-bootstrap.qcow2
-BOOTSTRAP_IMAGE_FILE = target/rootfs/$(BOOTSTRAP_IMAGE)
+BOOTSTRAP_IMAGE_FILE := target/rootfs/$(BOOTSTRAP_IMAGE)
 EXTRA_BOOTSTRAP_ARGS ?=
 
 DEV_SUFFIX ?=
 DEV_BASE ?= $(BOOTSTRAP_IMAGE)
-DEV_IMAGE_FILE = target/rootfs/dev$(if $(DEV_SUFFIX),-$(DEV_SUFFIX),).qcow2
+DEV_IMAGE_FILE := target/rootfs/dev$(if $(DEV_SUFFIX),-$(DEV_SUFFIX),).qcow2
 EXT ?=
 
 
@@ -46,7 +46,9 @@ target/ext/%.img: $(shell find extensions/common extensions/$* -type f)
 	mkdir -p "target/ext/$*"
 	cp -r extensions/$*/. "target/ext/$*"
 	cp -r extensions/common/. "target/ext/$*"
-	$(DD) if=/dev/zero of=$@ bs=1M count=$$(( ( $$(du -sb "target/ext/$*" | awk '{print $$1}') + 2048 ) / 1024 ))
+	size=$$(( $$(du -sb "target/ext/$*" | awk '{print $$1}') / 1024 / 1024 * 125 / 100 )) && \
+		size=$$(( size > 1 ? size : 1 )) && \
+		$(DD) if=/dev/zero of=$@ bs=1M count=$$size
 	$(MKE2FS) -t ext4 -d "target/ext/$*" $@
 	rm -rf "target/ext/$*"
 
