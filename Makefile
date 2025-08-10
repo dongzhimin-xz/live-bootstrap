@@ -44,8 +44,8 @@ boot-dev: $(DEV_IMAGE_FILE) $(if $(EXT),target/ext/$(EXT).img,)
 
 target/ext/%.img: $(shell find extensions/common extensions/$* -type f)
 	mkdir -p "target/ext/$*"
-	cp -r extensions/$*/. "target/ext/$*"
-	cp -r extensions/common/. "target/ext/$*"
+	cp -r --dereference extensions/$*/. "target/ext/$*"
+	cp -r --dereference extensions/common/. "target/ext/$*"
 	size=$$(( $$(du -sb "target/ext/$*" | awk '{print $$1}') / 1024 / 1024 * 125 / 100 )) && \
 		size=$$(( size > 1 ? size : 1 )) && \
 		$(DD) if=/dev/zero of=$@ bs=1M count=$$size
