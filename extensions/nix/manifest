@@ -60,5 +60,5 @@ build: bzip2-1.0.8
 build: libarchive-3.7.9
 
 # Build and set up Nix
-build: nix-2.29.1
+build: nix-2.28.4
 improve: setup-nix
