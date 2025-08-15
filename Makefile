@@ -43,7 +43,7 @@ boot-dev: $(DEV_IMAGE_FILE) $(if $(EXT),target/ext/$(EXT).img,)
 		-drive file=$(DEV_IMAGE_FILE),format=qcow2 \
 		$(if $(EXT),-drive file=target/ext/$(EXT).img$(comma)format=raw,) \
 
-target/ext/%.img: $(shell find extensions/common extensions/$* -type f)
+target/ext/%.img: extensions/%/distfiles $(shell find extensions/common extensions/$* -type f)
 	mkdir -p "target/ext/$*"
 	cp -r --dereference extensions/$*/. "target/ext/$*"
 	cp -r --dereference extensions/common/. "target/ext/$*"
@@ -53,6 +53,10 @@ target/ext/%.img: $(shell find extensions/common extensions/$* -type f)
 	# Use ext2 to save space on the journal which we don't need here anyway
 	$(MKE2FS) -t ext2 -d "target/ext/$*" $@
 	rm -rf "target/ext/$*"
+
+.PRECIOUS: extensions/%/distfiles # Otherwise make tries to delete them after building the image
+extensions/%/distfiles:
+	cd extensions/$* && bash ../../download-distfiles.sh
 
 $(DEV_IMAGE_FILE): target/rootfs/$(DEV_BASE)
 	@if [ -f $(DEV_IMAGE_FILE) ]; then echo "$(DEV_IMAGE_FILE) already exists! Refusing to overwrite"; exit 1; fi
