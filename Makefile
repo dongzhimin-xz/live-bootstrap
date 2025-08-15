@@ -14,13 +14,14 @@ QEMU_PORT_SPICE ?= 5999
 QEMU_PORT_SSH ?= 5922
 QEMU_SERIAL ?= -serial vc
 QEMU_DISPLAY ?= -display curses -spice addr=127.0.0.1,port=$(QEMU_PORT_SPICE),disable-ticketing=on
+QEMU_NIC ?= -nic user,ipv6=off,model=e1000,hostfwd=tcp::$(QEMU_PORT_SSH)-:22
 QEMU_OPTS_EXTRA ?=
-QEMU_OPTS ?= -enable-kvm -m $(QEMU_RAM)M -smp $(QEMU_CORES) -cpu $(QEMU_CPU) -nic user,ipv6=off,model=e1000,hostfwd=tcp::$(QEMU_PORT_SSH)-:22 $(QEMU_SERIAL) $(QEMU_DISPLAY) $(QEMU_OPTS_EXTRA)
+QEMU_OPTS ?= -enable-kvm -m $(QEMU_RAM)M -smp $(QEMU_CORES) -cpu $(QEMU_CPU) $(QEMU_NIC) $(QEMU_SERIAL) $(QEMU_DISPLAY) $(QEMU_OPTS_EXTRA)
 
 IMAGE_SIZE ?= 256G
 
 # Calculate swap size based on available RAM and cores
-# Being on 32 bit allows the system to use 4GiB of RAM at most.
+# Being on 32 bit allows the system to use 4GiB of RAM at most (unless the CPU and kernel support PAE).
 RAM_AVAILABLE := $(shell if (( $(QEMU_RAM) > 4096 )); then echo 4096; else echo $(QEMU_RAM); fi)
 # Calculate the SWAP_SIZE so that there are at least 512MiB of memory available per core
 RAM_WANTED := $(shell echo $$(($(QEMU_CORES) * 512)))
@@ -49,7 +50,8 @@ target/ext/%.img: $(shell find extensions/common extensions/$* -type f)
 	size=$$(( $$(du -sb "target/ext/$*" | awk '{print $$1}') / 1024 / 1024 * 125 / 100 )) && \
 		size=$$(( size > 1 ? size : 1 )) && \
 		$(DD) if=/dev/zero of=$@ bs=1M count=$$size
-	$(MKE2FS) -t ext4 -d "target/ext/$*" $@
+	# Use ext2 to save space on the journal which we don't need here anyway
+	$(MKE2FS) -t ext2 -d "target/ext/$*" $@
 	rm -rf "target/ext/$*"
 
 $(DEV_IMAGE_FILE): target/rootfs/$(DEV_BASE)

@@ -25,5 +25,14 @@ for pkg in *; do
     rm -f /external/repo/${pkg}_*.tar.bz2
 done
 
+# Move distfiles
+if [ -d distfiles ]; then
+    set +u # We only care about DISTFILES, ignore that there are unbound variables
+    . /steps/env
+    set -u
+    mv -f distfiles/* "$DISTFILES"
+    rmdir distfiles
+fi
+
 /script-generator /steps/manifest
 exec bash /steps/0.sh

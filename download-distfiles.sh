@@ -64,15 +64,15 @@ walk_manifest_sources () {
             'build:'*)
                 entry="${manifest_entry#'build: '}"
                 entry="${entry%% *}" # remove anything after step name
-                [ -e "./steps/${entry}/sources" ] || continue
+                [ -e "$STEPS/${entry}/sources" ] || continue
                 while read -r line; do
                     # This is intentional - we want to split out ${line} into separate arguments.
                     # shellcheck disable=SC2086
                     $action distfiles ${line}
-                done < "./steps/${entry}/sources"
+                done < "$STEPS/${entry}/sources"
                 ;;
         esac
-    done < "./steps/manifest"
+    done < "$MANIFEST"
 }
 
 set -e
@@ -83,11 +83,16 @@ while test $# -gt 0; do
     shift
 done
 
-cd "$(dirname "$(readlink -f "$0")")"
+MANIFEST="./manifest"
+STEPS="."
+if ! [ -e "$MANIFEST" ]; then
+    cd "$(dirname "$(readlink -f "$0")")"
+    MANIFEST="./steps/manifest"
+    STEPS="./steps"
+fi
 mkdir -p distfiles
 
 # First, try to download anything missing - ignore failing mirrors
 walk_manifest_sources download_source
 # Then, check if everything has been obtained at least once
 walk_manifest_sources check_source
-
