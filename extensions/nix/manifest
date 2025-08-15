@@ -5,9 +5,11 @@ build: bash-present
 improve: ensure-init
 
 # Grow the root partition to fill the
-jump: find-disk
+improve: init-backup ( CHROOT == False )
+jump: find-disk ( CHROOT == False )
 improve: grow-partition ( CHROOT == False )
 jump: reboot ( CHROOT == False )
+improve: init-restore ( CHROOT == False )
 improve: grow-filesystem ( CHROOT == False )
 
 # Needed to unpack python wheels
