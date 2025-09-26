@@ -12,3 +12,5 @@ steps/bootstrap.cfg
 
 target.bak
 mirrorstate
+
+.direnv/
