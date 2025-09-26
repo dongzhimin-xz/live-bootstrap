@@ -14,7 +14,7 @@ QEMU_PORT_SPICE ?= 5999
 QEMU_PORT_SSH ?= 5922
 QEMU_SERIAL ?= -serial vc
 QEMU_DISPLAY ?= -display curses -spice addr=127.0.0.1,port=$(QEMU_PORT_SPICE),disable-ticketing=on
-QEMU_NIC ?= -nic user,ipv6=off,model=e1000,hostfwd=tcp::$(QEMU_PORT_SSH)-:22
+QEMU_NIC ?= -nic user,model=e1000,hostfwd=tcp::$(QEMU_PORT_SSH)-:22
 QEMU_OPTS_EXTRA ?=
 QEMU_OPTS ?= -enable-kvm -m $(QEMU_RAM)M -smp $(QEMU_CORES) -cpu $(QEMU_CPU) $(QEMU_NIC) $(QEMU_SERIAL) $(QEMU_DISPLAY) $(QEMU_OPTS_EXTRA)
 
@@ -30,6 +30,7 @@ BOOTSTRAP_SWAP_ARG := $(shell if (( $(SWAP_SIZE) > 0 )); then echo "--swap $(SWA
 
 BOOTSTRAP_IMAGE ?= live-bootstrap.qcow2
 BOOTSTRAP_IMAGE_FILE := target/rootfs/$(BOOTSTRAP_IMAGE)
+BOOTSTRAP_PLATFORM ?= bare-metal
 EXTRA_BOOTSTRAP_ARGS ?=
 
 DEV_SUFFIX ?=
@@ -83,7 +84,7 @@ endif
 target/seed: distfiles
 	mkdir -p target
 	rm -rf target/seed
-	./rootfs.py --bare-metal --target target/seed --external-sources --target-size $(IMAGE_SIZE) $(BOOTSTRAP_SWAP_ARG) $(EXTRA_BOOTSTRAP_ARGS)
+	./rootfs.py --${BOOTSTRAP_PLATFORM} --target target/seed --external-sources --target-size $(IMAGE_SIZE) $(BOOTSTRAP_SWAP_ARG) $(EXTRA_BOOTSTRAP_ARGS)
 	rm -rf target/seed/init target/seed/external
 
 distfiles:

@@ -62,7 +62,7 @@ if test -f /swapfile; then
     swapon /swapfile
 fi
 
-if [ "${CHROOT}" = False ]; then
+if [ "${CHROOT}" = False ] && [ "${OFFLINE}" = False ]; then
     dhcpcd --waitip=4
 fi
 

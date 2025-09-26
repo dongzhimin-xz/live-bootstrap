@@ -73,7 +73,7 @@ done
 EOF
 chmod +x /etc/init.d/rcK
 
-cat <<EOF >/etc/init.d/S00-mounts
+cat <<EOF >/etc/init.d/mounts
 #!/usr/bin/env bash
 
 case "\$1" in
@@ -102,9 +102,10 @@ case "\$1" in
         ;;
 esac
 EOF
-chmod +x /etc/init.d/S00-mounts
+chmod +x /etc/init.d/mounts
+ln -s /etc/init.d/mounts /etc/init.d/S00-mounts
 
-cat <<EOF >/etc/init.d/S01-syslogd
+cat <<EOF >/etc/init.d/syslogd
 #!/usr/bin/env bash
 
 case "\$1" in
@@ -120,9 +121,10 @@ case "\$1" in
         ;;
 esac
 EOF
-chmod +x /etc/init.d/S01-syslogd
+chmod +x /etc/init.d/syslogd
+ln -s /etc/init.d/syslogd /etc/init.d/S01-syslogd
 
-cat <<EOF >/etc/init.d/S02-dhcpcd
+cat <<EOF >/etc/init.d/dhcpcd
 #!/usr/bin/env bash
 
 case "\$1" in
@@ -138,7 +140,10 @@ case "\$1" in
         ;;
 esac
 EOF
-chmod +x /etc/init.d/S02-dhcpcd
+chmod +x /etc/init.d/dhcpcd
+if [ "${OFFLINE}" == "False" ]; then
+    ln -s /etc/init.d/dhcpcd /etc/init.d/S02-dhcpcd
+fi
 
 cat <<EOF >/etc/init.d/resume-bootstrap
 #!/usr/bin/env bash
@@ -162,6 +167,8 @@ chmod +x /etc/init.d/resume-bootstrap
 
 sed -i 's@ init=/init@@' /boot/grub/grub.cfg
 
-echo u >/proc/sysrq-trigger
-sync
-echo b >/proc/sysrq-trigger
+if [ -e /boot/vmlinuz64 ]; then
+    kexec --force --reuse-cmdline --append=init=/sbin/init /boot/vmlinuz64
+else
+    kexec --force --reuse-cmdline --append=init=/sbin/init /boot/vmlinuz
+fi

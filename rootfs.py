@@ -60,6 +60,7 @@ def create_configuration_file(args):
                 config.write(f"MIRRORS_LEN={len(args.mirrors)}\n")
             else:
                 config.write("MIRRORS_LEN=0\n")
+        config.write(f"OFFLINE={args.offline}\n")
 
 # pylint: disable=too-many-statements,too-many-branches
 def main():
@@ -114,6 +115,9 @@ def main():
     parser.add_argument("--internal-ci", help="INTERNAL for github CI")
     parser.add_argument("-s", "--swap", help="Swap space to allocate in Linux",
                         default=0)
+    parser.add_argument("--offline",
+                        help="Do not try to connect to a network during the bootstrap",
+                        action="store_true")
 
     # QEMU arguments
     parser.add_argument("-q", "--qemu", help="Use QEMU",
@@ -276,7 +280,8 @@ print(shutil.which('chroot'))
                                   init,
             cleanup=cleanup)
 
-    elif args.bare_metal:
+    # elif args.bare_metal:
+    else:
         if args.kernel:
             generator.prepare(target, using_kernel=True, target_size=size)
             path = os.path.join(args.target, os.path.relpath(generator.target_dir, args.target))
@@ -289,50 +294,51 @@ print(shutil.which('chroot'))
             print("Please:")
             print(f"  1. Take {path}.img and write it to a boot drive and then boot it.")
 
-    else:
-        if args.kernel:
-            generator.prepare(target, using_kernel=True, target_size=size)
+    # else:
+    #     pass
+    #     if args.kernel:
+    #         generator.prepare(target, using_kernel=True, target_size=size)
 
-            arg_list = [
-                '-enable-kvm',
-                '-m', str(args.qemu_ram) + 'M',
-                '-smp', str(args.cores),
-                '-drive', 'file=' + target.get_disk("disk") + ',format=raw'
-            ]
-            if target.get_disk("external") is not None:
-                arg_list += [
-                    '-drive', 'file=' + target.get_disk("external") + ',format=raw',
-                ]
-            arg_list += [
-                '-nic', 'user,ipv6=off,model=e1000',
-                '-kernel', args.kernel,
-                '-append',
-            ]
-            if args.interactive:
-                arg_list += ['consoleblank=0 earlyprintk=vga root=/dev/sda1 '
-                             'rootfstype=ext3 init=/init rw']
-            else:
-                arg_list += ['console=ttyS0 earlycon=uart8250,io,0x3f8,115200n8 '
-                             'root=/dev/sda1 rootfstype=ext3 init=/init rw']
-        else:
-            generator.prepare(target, kernel_bootstrap=True, target_size=size)
-            arg_list = [
-                '-enable-kvm',
-                '-m', str(args.qemu_ram) + 'M',
-                '-smp', str(args.cores),
-                '-drive', 'file=' + generator.target_dir + '.img' + ',format=raw'
-            ]
-            if target.get_disk("external") is not None:
-                arg_list += [
-                    '-drive', 'file=' + target.get_disk("external") + ',format=raw',
-                ]
-            arg_list += [
-                '-machine', 'kernel-irqchip=split',
-                '-nic', 'user,ipv6=off,model=e1000'
-            ]
-        if not args.interactive:
-            arg_list += ['-no-reboot', '-nographic']
-        run(args.qemu_cmd, *arg_list, cleanup=cleanup)
+    #         arg_list = [
+    #             '-enable-kvm',
+    #             '-m', str(args.qemu_ram) + 'M',
+    #             '-smp', str(args.cores),
+    #             '-drive', 'file=' + target.get_disk("disk") + ',format=raw'
+    #         ]
+    #         if target.get_disk("external") is not None:
+    #             arg_list += [
+    #                 '-drive', 'file=' + target.get_disk("external") + ',format=raw',
+    #             ]
+    #         arg_list += [
+    #             '-nic', 'user,ipv6=off,model=e1000',
+    #             '-kernel', args.kernel,
+    #             '-append',
+    #         ]
+    #         if args.interactive:
+    #             arg_list += ['consoleblank=0 earlyprintk=vga root=/dev/sda1 '
+    #                          'rootfstype=ext3 init=/init rw']
+    #         else:
+    #             arg_list += ['console=ttyS0 earlycon=uart8250,io,0x3f8,115200n8 '
+    #                          'root=/dev/sda1 rootfstype=ext3 init=/init rw']
+    #     else:
+    #         generator.prepare(target, kernel_bootstrap=True, target_size=size)
+    #         arg_list = [
+    #             '-enable-kvm',
+    #             '-m', str(args.qemu_ram) + 'M',
+    #             '-smp', str(args.cores),
+    #             '-drive', 'file=' + generator.target_dir + '.img' + ',format=raw'
+    #         ]
+    #         if target.get_disk("external") is not None:
+    #             arg_list += [
+    #                 '-drive', 'file=' + target.get_disk("external") + ',format=raw',
+    #             ]
+    #         arg_list += [
+    #             '-machine', 'kernel-irqchip=split',
+    #             '-nic', 'user,ipv6=off,model=e1000'
+    #         ]
+    #     if not args.interactive:
+    #         arg_list += ['-no-reboot', '-nographic']
+    #     run(args.qemu_cmd, *arg_list, cleanup=cleanup)
 
 if __name__ == "__main__":
     main()

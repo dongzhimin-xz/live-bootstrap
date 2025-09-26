@@ -138,7 +138,7 @@ improve: open_console ( CONSOLES == True )
 improve: swap ( SWAP_SIZE != 0 )
 build: musl-1.2.5
 build: curl-8.12.1
-improve: get_network ( CHROOT == False )
+improve: get_network ( CHROOT == False && OFFLINE == False )
 build: bash-5.2.15
 improve: open_console ( CONSOLES == True )
 build: xz-5.6.4
