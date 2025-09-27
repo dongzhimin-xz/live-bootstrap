@@ -1,9 +1,15 @@
 echo "Writing /etc/nix/nix.conf"
 mkdir -p /etc/nix
+
+jobs=$(nproc)
+if (( jobs > 4 )); then
+    jobs=4
+fi
+
 cat <<EOF >/etc/nix/nix.conf
 system = i686-linux
 cores = 0
-max-jobs = auto
+max-jobs = ${jobs}
 allowed-users = *
 auto-optimise-store = true
 require-sigs = true
