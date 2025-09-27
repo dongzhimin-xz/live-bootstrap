@@ -7,7 +7,7 @@ improve: install-busybox-applets
 jump: busybox-init
 
 build: dropbear-2025.87
-build: git-2.49.0
+# build: git-2.49.0
 
 improve: create-scripts
 improve: configure-shell
