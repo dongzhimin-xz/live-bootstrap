@@ -146,7 +146,11 @@ class Generator():
                         content = content.rstrip() + '\n'
                         content += '\n# >>>>> Begin Extension: %s <<<<<\n' % ext
                     with open(path, 'r') as f:
-                        content += f.read()
+                        additional_content = f.read()
+                        # Remove the bash-present step which is only needed for building extensions individually
+                        # If the bootstrap is already running in bash mode it makes it crash
+                        additional_content = re.sub(r'build:\s+bash-present\s*', '', additional_content)
+                        content += additional_content
                     content = content.rstrip() + '\n'
                     if file == 'manifest':
                         content += '# >>>>> End Extension: %s <<<<<\n' % ext
