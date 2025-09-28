@@ -57,7 +57,7 @@ build: libgit2-1.9.1
 build: queue.h
 
 # Rebuild libarchive with bzip2 support
-build: bzip2-1.0.8
+build: bzip2-full-1.0.8
 build: libarchive-3.7.9
 
 # Build and set up Nix
