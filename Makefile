@@ -8,7 +8,7 @@ MKE2FS ?= mke2fs
 DD ?= dd
 
 QEMU_CPU ?= host
-QEMU_RAM ?= 4096
+QEMU_RAM ?= 16384
 QEMU_CORES ?= 12
 QEMU_PORT_SPICE ?= 5999
 QEMU_PORT_SSH ?= 5922
@@ -36,13 +36,13 @@ EXTRA_BOOTSTRAP_ARGS ?=
 DEV_SUFFIX ?=
 DEV_BASE ?= $(BOOTSTRAP_IMAGE)
 DEV_IMAGE_FILE := target/rootfs/dev$(if $(DEV_SUFFIX),-$(DEV_SUFFIX),).qcow2
-EXT ?=
+MOUNT_EXT ?=
 
 
-boot-dev: $(DEV_IMAGE_FILE) $(if $(EXT),target/ext/$(EXT).img,)
+boot-dev: $(DEV_IMAGE_FILE) $(if $(MOUNT_EXT),target/ext/$(MOUNT_EXT).img,)
 	$(QEMU) $(QEMU_OPTS) \
 		-drive file=$(DEV_IMAGE_FILE),format=qcow2 \
-		$(if $(EXT),-drive file=target/ext/$(EXT).img$(comma)format=raw,) \
+		$(if $(MOUNT_EXT),-drive file=target/ext/$(MOUNT_EXT).img$(comma)format=raw,) \
 
 target/ext/%.img: extensions/%/distfiles $(shell find extensions/common extensions/$* -type f)
 	mkdir -p "target/ext/$*"
@@ -59,6 +59,7 @@ target/ext/%.img: extensions/%/distfiles $(shell find extensions/common extensio
 extensions/%/distfiles:
 	cd extensions/$* && bash ../../download-distfiles.sh
 
+.PRECIOUS: $(DEV_IMAGE_FILE)
 $(DEV_IMAGE_FILE): target/rootfs/$(DEV_BASE)
 	@if [ -f $(DEV_IMAGE_FILE) ]; then echo "$(DEV_IMAGE_FILE) already exists! Refusing to overwrite"; exit 1; fi
 	rm -f target/rootfs/.dev.qcow2
@@ -67,6 +68,8 @@ $(DEV_IMAGE_FILE): target/rootfs/$(DEV_BASE)
 
 .PHONY: bootstrap
 bootstrap: $(BOOTSTRAP_IMAGE_FILE)
+
+.PRECIOUS: $(BOOTSTRAP_IMAGE_FILE)
 $(BOOTSTRAP_IMAGE_FILE): target/seed
 	@if [ -f $(BOOTSTRAP_IMAGE_FILE) ]; then echo "$(BOOTSTRAP_IMAGE) already exists! Refusing to overwrite"; exit 1; fi
 	rm -f target/.bootstrap-init.qcow2 target/.bootstrap-external.qcow2
@@ -78,15 +81,13 @@ $(BOOTSTRAP_IMAGE_FILE): target/seed
 	mkdir -p target/rootfs
 	mv target/.bootstrap-external.qcow2 $(BOOTSTRAP_IMAGE_FILE)
 
-ifdef EXTRA_BOOTSTRAP_ARGS
-.PHONY: target/seed
-endif
 target/seed: distfiles
 	mkdir -p target
 	rm -rf target/seed
 	./rootfs.py --${BOOTSTRAP_PLATFORM} --target target/seed --external-sources --target-size $(IMAGE_SIZE) $(BOOTSTRAP_SWAP_ARG) $(EXTRA_BOOTSTRAP_ARGS)
 	rm -rf target/seed/init target/seed/external
 
+.PRECIOUS: distfiles
 distfiles:
 	mkdir -p distfiles
 	bash mirror.sh distfiles

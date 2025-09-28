@@ -7,11 +7,12 @@ for the bootstrapping process.
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-FileCopyrightText: 2023 Dor Askayo <dor.askayo@gmail.com>
 
+import sys
 from lib.generator import Generator
 
 def main():
     """Generate a source manifest for a system"""
-    print('\n'.join(map(' '.join, Generator.get_source_manifest())))
+    print('\n'.join(map(' '.join, Generator.get_source_manifest(extensions=sys.argv[1:]))))
 
 if __name__ == "__main__":
     main()

@@ -118,6 +118,10 @@ def main():
     parser.add_argument("--offline",
                         help="Do not try to connect to a network during the bootstrap",
                         action="store_true")
+    parser.add_argument("-e", "--extension",
+                        dest="extensions",
+                        help="Append the specified extension to the bootstrap chain",
+                        action='append')
 
     # QEMU arguments
     parser.add_argument("-q", "--qemu", help="Use QEMU",
@@ -198,6 +202,16 @@ def main():
                 args.mirrors[i] = f"http://127.0.0.1:{server.port}"
                 mirror_servers.append(server)
 
+    # extensions
+    if args.extensions:
+        for ext in args.extensions:
+            extdir = os.path.join('extensions', ext)
+            if not os.path.isdir(extdir):
+                raise ValueError(f'The extension {ext} could not be found')
+            extmanifest = os.path.join(extdir, 'manifest')
+            if not os.path.isfile(extmanifest):
+                raise ValueError(f'The extension {ext} does not contain a manifest')
+
     # bootstrap.cfg
     try:
         os.remove(os.path.join('steps', 'bootstrap.cfg'))
@@ -227,7 +241,8 @@ def main():
                           external_sources=args.external_sources,
                           repo_path=args.repo,
                           early_preseed=args.early_preseed,
-                          mirrors=args.mirrors)
+                          mirrors=args.mirrors,
+                          extensions=args.extensions)
 
     bootstrap(args, generator, target, args.target_size, cleanup)
     cleanup()

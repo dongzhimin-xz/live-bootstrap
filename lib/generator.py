@@ -11,6 +11,7 @@ This file contains all code required to generate the boot image for live-bootstr
 import hashlib
 import os
 import random
+import re
 import shutil
 import tarfile
 import traceback
@@ -27,14 +28,15 @@ class Generator():
     distfiles_dir = os.path.join(git_dir, 'distfiles')
 
     # pylint: disable=too-many-arguments,too-many-positional-arguments
-    def __init__(self, arch, external_sources, early_preseed, repo_path, mirrors):
+    def __init__(self, arch, external_sources, early_preseed, repo_path, mirrors, extensions):
         self.arch = arch
         self.early_preseed = early_preseed
         self.external_sources = external_sources
         self.repo_path = repo_path
         self.mirrors = mirrors
-        self.source_manifest = self.get_source_manifest(not self.external_sources)
-        self.early_source_manifest = self.get_source_manifest(True)
+        self.extensions = extensions if extensions else []
+        self.source_manifest = self.get_source_manifest(not self.external_sources, extensions=self.extensions)
+        self.early_source_manifest = self.get_source_manifest(True, extensions=self.extensions)
         self.target_dir = None
         self.external_dir = None
 
@@ -118,6 +120,41 @@ class Generator():
 
         shutil.copytree(os.path.join(self.git_dir, 'steps'), os.path.join(self.target_dir, 'steps'))
 
+        # Merge extensions into the tree if any are specified
+        if len(self.extensions) > 0:
+            # Include the common files as well if any extensions gets bundled
+            extensions = [ 'common' ] + self.extensions
+            for ext in extensions:
+                ext_dir = os.path.join(self.git_dir, 'extensions', ext)
+                shutil.copytree(
+                    ext_dir,
+                    os.path.join(self.target_dir, 'steps'),
+                    ignore=shutil.ignore_patterns('distfiles', 'manifest', 'SHA256SUMS.pkgs', '.gitignore'),
+                    dirs_exist_ok=True
+                )
+                for file in [ 'manifest', 'SHA256SUMS.pkgs' ]:
+                    path = os.path.join(ext_dir, file)
+                    if not os.path.isfile(path):
+                        continue
+                    target = os.path.join(self.target_dir, 'steps', file)
+                    with open(target, 'r') as f:
+                        content = f.read()
+
+                    content = content.rstrip() + '\n'
+                    if file == 'manifest':
+                        content = re.sub(r'improve: after\s*', '', content) # This would shut down the system. It must be moved to the end
+                        content = content.rstrip() + '\n'
+                        content += '\n# >>>>> Begin Extension: %s <<<<<\n' % ext
+                    with open(path, 'r') as f:
+                        content += f.read()
+                    content = content.rstrip() + '\n'
+                    if file == 'manifest':
+                        content += '# >>>>> End Extension: %s <<<<<\n' % ext
+                        content += '\nimprove: after\n'
+
+                    with open(target, 'w') as f:
+                        f.write(content)
+
     def stage0_posix(self, kernel_bootstrap=False):
         """Copy in all of the stage0-posix"""
         stage0_posix_base_dir = os.path.join(self.git_dir, 'seed', 'stage0-posix')
@@ -150,9 +187,9 @@ class Generator():
         def copy_no_network_distfiles(out, early):
             # Note that "no disk" implies "no network" for kernel bootstrap mode
             manifest = self.early_source_manifest if early else self.source_manifest
-            for file in manifest:
-                file = file[3].strip()
-                shutil.copy2(os.path.join(self.distfiles_dir, file),
+            for line in manifest:
+                file = line[3].strip()
+                shutil.copy2(os.path.join(self.git_dir, line[1], file),
                              os.path.join(out, file))
 
         early_distfile_dir = os.path.join(self.target_dir, 'external', 'distfiles')
@@ -162,11 +199,8 @@ class Generator():
             os.makedirs(early_distfile_dir, exist_ok=True)
             copy_no_network_distfiles(early_distfile_dir, True)
 
-        if self.external_sources:
-            shutil.copytree(self.distfiles_dir, main_distfile_dir, dirs_exist_ok=True)
-        else:
-            os.mkdir(main_distfile_dir)
-            copy_no_network_distfiles(main_distfile_dir, False)
+        os.mkdir(main_distfile_dir)
+        copy_no_network_distfiles(main_distfile_dir, False)
 
     @staticmethod
     def output_dir(srcfs_file, dirpath):
@@ -341,43 +375,44 @@ this script the next time")
             self.check_file(path, line[0])
 
     @classmethod
-    def get_source_manifest(cls, pre_network=False):
+    def get_source_manifest(cls, pre_network=False, extensions=[]):
         """
         Generate a source manifest for the system.
         """
         entries = []
-        directory = os.path.relpath(cls.distfiles_dir, cls.git_dir)
 
         # Find all source files
-        steps_dir = os.path.join(cls.git_dir, 'steps')
-        with open(os.path.join(steps_dir, 'manifest'), 'r', encoding="utf_8") as file:
-            for line in file:
-                if pre_network and line.strip().startswith("improve: ") and "network" in line:
-                    break
+        ext_dirs = [ (os.path.join(cls.git_dir, 'steps'), cls.distfiles_dir) ] + [ (ext_dir, os.path.join(ext_dir, 'distfiles')) for ext_dir in [os.path.join(cls.git_dir, 'extensions', ext) for ext in extensions] ]
+        for (steps_dir, distfiles_dir) in ext_dirs:
+            directory = os.path.relpath(distfiles_dir, cls.git_dir)
+            with open(os.path.join(steps_dir, 'manifest'), 'r', encoding="utf_8") as file:
+                for line in file:
+                    if pre_network and line.strip().startswith("improve: ") and "network" in line:
+                        return entries
 
-                if not line.strip().startswith("build: "):
-                    continue
+                    if not line.strip().startswith("build: "):
+                        continue
 
-                step = line.split(" ")[1].split("#")[0].strip()
-                sourcef = os.path.join(steps_dir, step, "sources")
-                if os.path.exists(sourcef):
-                    # Read sources from the source file
-                    with open(sourcef, "r", encoding="utf_8") as sources:
-                        for source in sources.readlines():
-                            source = source.strip().split(" ")
+                    step = line.split(" ")[1].split("#")[0].strip()
+                    sourcef = os.path.join(steps_dir, step, "sources")
+                    if os.path.exists(sourcef):
+                        # Read sources from the source file
+                        with open(sourcef, "r", encoding="utf_8") as sources:
+                            for source in sources.readlines():
+                                source = source.strip().split(" ")
 
-                            if source[0].startswith("git://"):
-                                source = source[1:]
+                                if source[0].startswith("git://"):
+                                    source = source[1:]
 
-                            if len(source) > 2:
-                                file_name = source[2]
-                            else:
-                                # Automatically determine file name based on URL.
-                                file_name = os.path.basename(source[0])
+                                if len(source) > 2:
+                                    file_name = source[2]
+                                else:
+                                    # Automatically determine file name based on URL.
+                                    file_name = os.path.basename(source[0])
 
-                            entry = (source[1], directory, source[0], file_name)
-                            if entry not in entries:
-                                entries.append(entry)
+                                entry = (source[1], directory, source[0], file_name)
+                                if entry not in entries:
+                                    entries.append(entry)
 
         return entries
 
