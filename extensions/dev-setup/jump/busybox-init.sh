@@ -152,6 +152,10 @@ if [ -f /init ]; then\
     echo -e "[ \\e[36m>>>>\\e[0m ] Resuming bootstrap"
     HASH=\$(sha256sum /init | awk '{print \$1}')
     /init
+    if [ $? -ne 0 ]; then
+        echo -e "[ \\e[31mFAIL\\e[0m ] Bootstrap failed"
+        exit 1
+    fi
     echo "/init finished"
     if ! [ -f /init ] || [ \$HASH != \$(sha256sum /init | awk '{print \$1}') ]; then
         echo -e "[ \\e[36m>>>>\\e[0m ] New bootstrap phase detected"
