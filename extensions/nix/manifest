@@ -4,7 +4,7 @@
 build: bash-present
 improve: ensure-init
 
-# Grow the root partition to fill the
+# Grow the root partition to fill the disk
 improve: init-backup ( CHROOT == False )
 jump: find-disk ( CHROOT == False )
 improve: grow-partition ( CHROOT == False )
@@ -35,12 +35,6 @@ build: ninja-1.12.1
 
 # Build cmake
 build: rhash-1.4.5
-build: libexpat-2.7.1
-build: libuv-1.50.0
-build: cmake-4.0.0
-build: jsoncpp-1.9.6
-build: nlohmann-json-3.12.0
-build: cppdap-1.58.0-a
 build: cmake-4.0.0
 
 # Build Nix dependencies
@@ -54,6 +48,7 @@ build: editline-1.17.1
 build: toml11-4.4.0
 build: libblake3-1.8.2
 build: libgit2-1.9.1
+build: nlohmann-json-3.12.0
 build: queue.h
 
 # Rebuild libarchive with bzip2 support
