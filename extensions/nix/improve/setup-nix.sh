@@ -1,14 +1,18 @@
 echo "Writing /etc/nix/nix.conf"
 mkdir -p /etc/nix
 
-jobs=$(nproc)
-if (( jobs > 4 )); then
-    jobs=4
-fi
+cpus=$(nproc)
+jobs=2
+cores=0
+jobs=$(( jobs + 1))
+while (( cores < 1 )); do
+    jobs=$(( jobs - 1 ))
+    cores=$(( cpus / jobs ))
+done
 
 cat <<EOF >/etc/nix/nix.conf
 system = i686-linux
-cores = 0
+cores = ${cores}
 max-jobs = ${jobs}
 allowed-users = *
 auto-optimise-store = true
