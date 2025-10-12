@@ -18,11 +18,11 @@ cat <<EOF >/etc/inittab
 
 ::wait:/etc/init.d/resume-bootstrap
 
-::respawn:-/bin/bash
+tty1::respawn:-/bin/bash
 tty2::askfirst:-/bin/bash
 tty3::askfirst:-/bin/bash
 tty4::askfirst:-/bin/bash
-ttyS0::askfirst:-/bin/bash
+ttyS0::respawn:-/bin/bash
 EOF
 
 mkdir -p /etc/init.d
