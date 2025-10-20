@@ -4,7 +4,46 @@
 build: bash-present
 improve: ensure-init
 
-improve: setup-nixpkgs-channel
+# Make sure /proc, /dev/pts and /tmp are mounted
+improve: ensure-mounts ( CHROOT == False )
+improve: setup-tmpfs
+improve: start-nix-daemon
 
-build: linux-6.12.39
-jump: x86_64
+# Load everything shipped with the bootstrap files into the nix store
+build: nixpkgs
+# improve: import-distfiles
+build: nix-distfiles
+# Preferably, the post-processing for the downloads in here is done by the bootstrapped nix,
+# so we only load the cache if building offline
+# improve: import-binary-cache ( OFFLINE == True )
+build: fixed-output-derivations ( OFFLINE == True )
+
+# Bootstrap the nixpkgs stdenv for i686-linux
+build: bootstrap-tools
+build: stdenv-i686-linux
+
+build: linux-6.12.39 ( CHROOT == False )
+improve: init-backup ( CHROOT == False )
+jump: x86_64 ( CHROOT == False )
+improve: init-restore ( CHROOT == False )
+
+# Re-initilize environment after the reboot
+improve: ensure-mounts ( CHROOT == False )
+improve: setup-tmpfs ( CHROOT == False )
+improve: start-nix-daemon ( CHROOT == False )
+
+# Next, build a 64bit Nix. Otherwise running 64bit binaries in the sandbox fails with
+# Reason: builder failed due to signal 31 (Bad system call)
+build: nix-2.28.4-x86_64-linux
+improve: switch-nix-system
+improve: start-nix-daemon # Restart using the new nix
+
+# Bootstrap the nixpkgs stdenv for x86_64-linux
+build: stdenv-x86_64-linux
+
+# Build a first, static NixOS config
+build: toplevel
+
+improve: cleanup-swap
+jump: find-disk ( CHROOT == False )
+jump: nixos ( CHROOT == False )
