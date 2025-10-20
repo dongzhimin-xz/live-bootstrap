@@ -120,44 +120,68 @@ class Generator():
 
         shutil.copytree(os.path.join(self.git_dir, 'steps'), os.path.join(self.target_dir, 'steps'))
 
+        target_manifest = os.path.join(self.target_dir, 'steps', 'manifest')
+        target_shasums = os.path.join(self.target_dir, 'steps', 'SHA256SUMS.pkgs')
+
         # Merge extensions into the tree if any are specified
         if len(self.extensions) > 0:
             # Include the common files as well if any extensions gets bundled
             extensions = [ 'common' ] + self.extensions
             for ext in extensions:
                 ext_dir = os.path.join(self.git_dir, 'extensions', ext)
+
+                # Bundle the extensions steps into a compressed tarball
+                target_ext_dir = os.path.join(self.target_dir, 'steps', 'extensions')
+                os.makedirs(target_ext_dir, exist_ok=True)
+                tempdir = os.path.join(target_ext_dir, ext)
                 shutil.copytree(
                     ext_dir,
-                    os.path.join(self.target_dir, 'steps'),
+                    tempdir,
                     ignore=shutil.ignore_patterns('distfiles', 'manifest', 'SHA256SUMS.pkgs', '.gitignore'),
-                    dirs_exist_ok=True
+                    dirs_exist_ok=False,
+                    symlinks=False # dereference any symlinks
                 )
-                for file in [ 'manifest', 'SHA256SUMS.pkgs' ]:
-                    path = os.path.join(ext_dir, file)
-                    if not os.path.isfile(path):
-                        continue
-                    target = os.path.join(self.target_dir, 'steps', file)
-                    with open(target, 'r') as f:
-                        content = f.read()
+                with tarfile.open(os.path.join(target_ext_dir, ext + '.tar.xz'), 'w:xz') as tar:
+                    tar.add(tempdir, arcname=".")
+                shutil.rmtree(tempdir)
 
-                    content = content.rstrip() + '\n'
-                    if file == 'manifest':
-                        content = re.sub(r'improve: after\s*', '', content) # This would shut down the system. It must be moved to the end
-                        content = content.rstrip() + '\n'
-                        content += '\n# >>>>> Begin Extension: %s <<<<<\n' % ext
-                    with open(path, 'r') as f:
+                # Write script for unpacking the bundled extension
+                improve_dir = os.path.join(self.target_dir, 'steps', 'improve')
+                unpack_script = f"unpack-extension-{ext}"
+                with open(os.path.join(improve_dir, unpack_script + ".sh"), 'w') as f:
+                    f.write(f'''
+                            #!/bin/sh
+                            tar -C /steps -xvf /steps/extensions/{ext}.tar.xz
+                            ''')
+
+                # Add the extension to the manifest
+                ext_manifest = os.path.join(ext_dir, 'manifest')
+                with open(target_manifest, 'r') as f:
+                    manifest = f.read()
+                manifest = re.sub(r'improve: after\s*', '', manifest) # This would shut down the system. It must be moved to the end
+                manifest = manifest.rstrip() + '\n'
+                manifest += f'\n# >>>>> Begin Extension: {ext} <<<<<\n'
+                manifest += f'improve: {unpack_script}\n'
+                if os.path.isfile(ext_manifest):
+                    with open(ext_manifest, 'r') as f:
                         additional_content = f.read()
                         # Remove the bash-present step which is only needed for building extensions individually
                         # If the bootstrap is already running in bash mode it makes it crash
                         additional_content = re.sub(r'build:\s+bash-present\s*', '', additional_content)
-                        content += additional_content
-                    content = content.rstrip() + '\n'
-                    if file == 'manifest':
-                        content += '# >>>>> End Extension: %s <<<<<\n' % ext
-                        content += '\nimprove: after\n'
+                        manifest += additional_content
+                manifest = manifest.rstrip() + '\n'
+                manifest += f'\n# >>>>> End Extension: {ext} <<<<<\n'
+                manifest += '\nimprove: after\n'
+                with open(target_manifest, 'w') as f:
+                    f.write(manifest)
 
-                    with open(target, 'w') as f:
-                        f.write(content)
+                # Add the extension's package hashes
+                ext_shasums = os.path.join(ext_dir, 'SHA256SUMS.pkgs')
+                if os.path.isfile(ext_shasums):
+                    with open(target_shasums, 'a') as w:
+                        with open(ext_shasums, 'r') as r:
+                            w.write('\n')
+                            w.write(r.read())
 
     def stage0_posix(self, kernel_bootstrap=False):
         """Copy in all of the stage0-posix"""

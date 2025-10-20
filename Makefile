@@ -7,18 +7,35 @@ QEMU_IMG ?= qemu-img
 MKE2FS ?= mke2fs
 DD ?= dd
 
+BOOTSTRAP_IMAGE ?= live-bootstrap.qcow2
+BOOTSTRAP_IMAGE_FILE := target/rootfs/$(BOOTSTRAP_IMAGE)
+BOOTSTRAP_PLATFORM ?= bare-metal
+BOOTSTRAP_IMAGE_SIZE ?= 256G
+BOOTSTRAP_OFFLINE ?=
+EXTRA_BOOTSTRAP_ARGS ?=
+BOOTSTRAP_EXTS ?=
+
 QEMU_CPU ?= host
 QEMU_RAM ?= 16384
 QEMU_CORES ?= 12
 QEMU_PORT_SPICE ?= 5999
+
 QEMU_PORT_SSH ?= 5922
-QEMU_SERIAL ?= -serial vc
-QEMU_DISPLAY ?= -display curses -spice addr=127.0.0.1,port=$(QEMU_PORT_SPICE),disable-ticketing=on
-QEMU_NIC ?= -nic user,model=e1000,hostfwd=tcp::$(QEMU_PORT_SSH)-:22
+ifeq ($(BOOTSTRAP_PLATFORM),qemu)
+	QEMU_SERIAL ?= -nographic
+	QEMU_DISPLAY ?= -spice addr=0.0.0.0,port=$(QEMU_PORT_SPICE),disable-ticketing=on
+else
+	QEMU_SERIAL ?= -serial vc
+	QEMU_DISPLAY ?= -display curses -spice addr=0.0.0.0,port=$(QEMU_PORT_SPICE),disable-ticketing=on
+endif
+ifdef BOOTSTRAP_OFFLINE
+	QEMU_NIC ?= -nic none
+else
+	QEMU_NIC ?= -nic user,model=e1000,hostfwd=tcp::$(QEMU_PORT_SSH)-:22
+endif
 QEMU_OPTS_EXTRA ?=
 QEMU_OPTS ?= -enable-kvm -m $(QEMU_RAM)M -smp $(QEMU_CORES) -cpu $(QEMU_CPU) $(QEMU_NIC) $(QEMU_SERIAL) $(QEMU_DISPLAY) $(QEMU_OPTS_EXTRA)
 
-IMAGE_SIZE ?= 256G
 
 # Calculate swap size based on available RAM and cores
 # Being on 32 bit allows the system to use 4GiB of RAM at most (unless the CPU and kernel support PAE).
@@ -27,11 +44,6 @@ RAM_AVAILABLE := $(shell if (( $(QEMU_RAM) > 4096 )); then echo 4096; else echo 
 RAM_WANTED := $(shell echo $$(($(QEMU_CORES) * 512)))
 SWAP_SIZE := $(shell echo $$(($(RAM_WANTED) - $(RAM_AVAILABLE))))
 BOOTSTRAP_SWAP_ARG := $(shell if (( $(SWAP_SIZE) > 0 )); then echo "--swap $(SWAP_SIZE)"; else echo ""; fi)
-
-BOOTSTRAP_IMAGE ?= live-bootstrap.qcow2
-BOOTSTRAP_IMAGE_FILE := target/rootfs/$(BOOTSTRAP_IMAGE)
-BOOTSTRAP_PLATFORM ?= bare-metal
-EXTRA_BOOTSTRAP_ARGS ?=
 
 DEV_SUFFIX ?=
 DEV_BASE ?= $(BOOTSTRAP_IMAGE)
@@ -75,16 +87,16 @@ $(BOOTSTRAP_IMAGE_FILE): target/seed
 	rm -f target/.bootstrap-init.qcow2 target/.bootstrap-external.qcow2
 	$(QEMU_IMG) convert -O qcow2 target/seed/init.img target/.bootstrap-init.qcow2
 	$(QEMU_IMG) convert -O qcow2 target/seed/external.img target/.bootstrap-external.qcow2
-	$(QEMU_IMG) resize target/.bootstrap-external.qcow2 $(IMAGE_SIZE)
+	$(QEMU_IMG) resize target/.bootstrap-external.qcow2 $(BOOTSTRAP_IMAGE_SIZE)
 	$(QEMU) $(QEMU_OPTS) -M kernel-irqchip=split -no-reboot -drive file=target/.bootstrap-init.qcow2,format=qcow2 -drive file=target/.bootstrap-external.qcow2,format=qcow2
 	rm target/.bootstrap-init.qcow2
 	mkdir -p target/rootfs
 	mv target/.bootstrap-external.qcow2 $(BOOTSTRAP_IMAGE_FILE)
 
-target/seed: distfiles
+target/seed: distfiles $(foreach ext,$(BOOTSTRAP_EXTS),extensions/$(ext)/distfiles)
 	mkdir -p target
 	rm -rf target/seed
-	./rootfs.py --${BOOTSTRAP_PLATFORM} --target target/seed --external-sources --target-size $(IMAGE_SIZE) $(BOOTSTRAP_SWAP_ARG) $(EXTRA_BOOTSTRAP_ARGS)
+	./rootfs.py --${BOOTSTRAP_PLATFORM} --target target/seed --external-sources --target-size $(BOOTSTRAP_IMAGE_SIZE) $(BOOTSTRAP_SWAP_ARG) $(foreach ext,$(BOOTSTRAP_EXTS),--extension $(ext)) $(if $(BOOTSTRAP_OFFLINE),--offline) $(EXTRA_BOOTSTRAP_ARGS)
 	rm -rf target/seed/init target/seed/external
 
 .PRECIOUS: distfiles
