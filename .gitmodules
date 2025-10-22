@@ -9,6 +9,3 @@
 [submodule "builder-hex0"]
 	path = builder-hex0
 	url = https://github.com/ironmeld/builder-hex0
-[submodule "extensions/nixos/nixpkgs"]
-	path = extensions/nixos/nixpkgs
-	url = ssh://git@git.cs.tu-dortmund.de:2222/nico.jansen/nixpkgs.git
