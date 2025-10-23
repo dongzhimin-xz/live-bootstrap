@@ -4,10 +4,15 @@ set -euo pipefail
 
 cd $(dirname $0)
 
-# Use the bootstrap's nixpkgs
-export NIX_PATH=nixpkgs=$(realpath ../../../nixpkgs)
+TEMPDIR=$(mktemp -d)
+BINARY_CACHE="${TEMPDIR}/cache"
+mkdir -p "${BINARY_CACHE}"
 
-BINARY_CACHE=$(mktemp -d)
+# Use the bootstrap's nixpkgs
+NIXPKGS="${TEMPDIR}/nixpkgs"
+mkdir -p "${NIXPKGS}"
+tar -C "${NIXPKGS}" -xvjf distfiles/nixpkgs-bootstrap.tar.bz2 --strip-components=1
+export NIX_PATH=nixpkgs=$(realpath "${NIXPKGS}")
 
 function doExtract() {
     store_derivation=$(nix-instantiate "$@")
@@ -56,8 +61,8 @@ done
 
 PACKED_CACHE=distfiles/fixed-output-derivations.tar.xz
 mkdir -p "$(dirname "$PACKED_CACHE")"
-tar -cJvf "$PACKED_CACHE" -C "$BINARY_CACHE" .
-rm -rf "$BINARY_CACHE"
+tar --owner=0 --group=0 --mtime='@0' -cJvf "$PACKED_CACHE" -C "$BINARY_CACHE" .
+rm -rf "$TEMPDIR"
 shasum=$(sha256sum "$PACKED_CACHE")
 echo "file://../${PACKED_CACHE} $(echo "$shasum" | awk '{print $1}') $(basename $(echo "$shasum" | awk '{print $2}'))" > fixed-output-derivations/sources
 
