@@ -17,7 +17,6 @@
         ]))
 
         qemu_kvm
-        croc
         parted
       ];
     };
