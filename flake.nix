@@ -16,6 +16,7 @@
           requests
         ]))
 
+        e2fsprogs
         qemu_kvm
         parted
       ];
