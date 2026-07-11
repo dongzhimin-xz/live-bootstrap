@@ -8,6 +8,7 @@ improve: ensure-init
 improve: ensure-mounts ( CHROOT == False )
 improve: setup-tmpfs
 improve: start-nix-daemon
+improve: get_network ( CHROOT == False && OFFLINE == False )
 
 # Load everything shipped with the bootstrap files into the nix store
 build: nixpkgs

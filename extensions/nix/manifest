@@ -11,6 +11,7 @@ improve: grow-partition ( CHROOT == False )
 jump: reboot ( CHROOT == False )
 improve: grow-filesystem ( CHROOT == False )
 improve: ensure-mounts
+improve: get_network ( CHROOT == False && OFFLINE == False )
 
 # Needed to unpack python wheels
 build: unzip-6.0
