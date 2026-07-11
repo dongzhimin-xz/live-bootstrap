@@ -30,7 +30,7 @@ def create_configuration_file(args):
     customize bootstrap.
     """
     config_path = os.path.join('steps', 'bootstrap.cfg')
-    with open(config_path, "w", encoding="utf_8") as config:
+    with open(config_path, "w", newline='\n', encoding="utf_8") as config:
         config.write(f"ARCH={args.arch}\n")
         config.write(f"ARCH_DIR={stage0_arch_map.get(args.arch, args.arch)}\n")
         config.write(f"FORCE_TIMESTAMPS={args.force_timestamps}\n")

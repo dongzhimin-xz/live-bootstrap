@@ -148,7 +148,7 @@ class Generator():
                 # Write script for unpacking the bundled extension
                 improve_dir = os.path.join(self.target_dir, 'steps', 'improve')
                 unpack_script = f"unpack-extension-{ext}"
-                with open(os.path.join(improve_dir, unpack_script + ".sh"), 'w') as f:
+                with open(os.path.join(improve_dir, unpack_script + ".sh"), 'w', newline='\n') as f:
                     f.write(f'''
                             #!/bin/sh
                             tar -C /steps -xvf /steps/extensions/{ext}.tar.xz
@@ -156,14 +156,14 @@ class Generator():
 
                 # Add the extension to the manifest
                 ext_manifest = os.path.join(ext_dir, 'manifest')
-                with open(target_manifest, 'r') as f:
+                with open(target_manifest, 'r', newline='\n') as f:
                     manifest = f.read()
                 manifest = re.sub(r'improve: after\s*', '', manifest) # This would shut down the system. It must be moved to the end
                 manifest = manifest.rstrip() + '\n'
                 manifest += f'\n# >>>>> Begin Extension: {ext} <<<<<\n'
                 manifest += f'improve: {unpack_script}\n'
                 if os.path.isfile(ext_manifest):
-                    with open(ext_manifest, 'r') as f:
+                    with open(ext_manifest, 'r', newline='\n') as f:
                         additional_content = f.read()
                         # Remove the bash-present step which is only needed for building extensions individually
                         # If the bootstrap is already running in bash mode it makes it crash
@@ -172,14 +172,14 @@ class Generator():
                 manifest = manifest.rstrip() + '\n'
                 manifest += f'\n# >>>>> End Extension: {ext} <<<<<\n'
                 manifest += '\nimprove: after\n'
-                with open(target_manifest, 'w') as f:
+                with open(target_manifest, 'w', newline='\n') as f:
                     f.write(manifest)
 
                 # Add the extension's package hashes
                 ext_shasums = os.path.join(ext_dir, 'SHA256SUMS.pkgs')
                 if os.path.isfile(ext_shasums):
-                    with open(target_shasums, 'a') as w:
-                        with open(ext_shasums, 'r') as r:
+                    with open(target_shasums, 'a', newline='\n') as w:
+                        with open(ext_shasums, 'r', newline='\n') as r:
                             w.write('\n')
                             w.write(r.read())
 
@@ -233,13 +233,13 @@ class Generator():
     @staticmethod
     def output_dir(srcfs_file, dirpath):
         """Add a directory to srcfs file system"""
-        srcline = f"src 0 {dirpath}\n"
+        srcline = f"src 0 {dirpath.replace('\\','/')}\n"
         srcfs_file.write(srcline.encode())
 
     @staticmethod
     def output_file(srcfs_file, filepath):
         """Add a file to srcfs file system"""
-        srcline = f"src {os.path.getsize(filepath)} {filepath}\n"
+        srcline = f"src {os.path.getsize(filepath)} {filepath.replace('\\','/')}\n"
         srcfs_file.write(srcline.encode())
         with open(filepath, 'rb') as srcfile:
             srcfs_file.write(srcfile.read())
