@@ -8,6 +8,7 @@ improve: ensure-init
 improve: ensure-mounts ( CHROOT == False )
 improve: setup-tmpfs
 improve: start-nix-daemon
+improve: get_network ( CHROOT == False && OFFLINE == False )
 
 # Load everything shipped with the bootstrap files into the nix store
 build: nixpkgs
@@ -31,6 +32,7 @@ improve: init-restore ( CHROOT == False )
 improve: ensure-mounts ( CHROOT == False )
 improve: setup-tmpfs ( CHROOT == False )
 improve: start-nix-daemon ( CHROOT == False )
+improve: get_network ( CHROOT == False && OFFLINE == False )
 
 # Next, build a 64bit Nix. Otherwise running 64bit binaries in the sandbox fails with
 # Reason: builder failed due to signal 31 (Bad system call)
